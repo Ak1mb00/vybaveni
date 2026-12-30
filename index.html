@@ -64,7 +64,7 @@ label.btn{display:inline-grid;place-items:center;min-height:44px;border-radius:6
 #cam.hit .aim{border-color:var(--org)}
 #cam .top{position:absolute;inset:0 0 auto;padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:600;z-index:1}#cam button{background:#fff;color:#13202c}#cam button[aria-pressed=true]{background:var(--org)}
 #cam .low{padding:12px 16px max(14px,env(safe-area-inset-bottom));display:grid;gap:10px}#cam .owner{margin:0;min-height:104px;background:#2a3946;color:#fff}#cam .owner.ja{background:#0b4ea2}#cam .owner.spol{background:var(--org);color:#1d0b00}#cam .owner.no{background:var(--yel);color:#221a00}#cam .owner .big{font-size:30px}
-.shot{position:relative;margin-block:12px;max-width:640px;touch-action:manipulation}.shot img{width:100%;display:block;border-radius:6px;cursor:crosshair}.shot b{position:absolute;transform:translate(-50%,-50%);background:var(--org);color:#1d0b00;min-width:28px;height:28px;border-radius:14px;display:grid;place-items:center;border:2px solid #fff}
+.shot{position:relative;margin-block:12px;max-width:640px;touch-action:manipulation}.shot img{width:100%;display:block;border-radius:6px;cursor:crosshair}.shot b{position:absolute;transform:translate(-50%,-50%);background:var(--org);color:#1d0b00;min-width:28px;height:28px;border-radius:14px;display:grid;place-items:center;border:2px solid #fff}.shot b.ja{background:#0b4ea2;color:#fff}.shot b.os{background:#2a3946;color:#fff}.shot b.no{background:var(--yel);color:#221a00}
 .last{border:2px solid var(--yel);border-radius:6px;padding:10px 14px;margin-block:12px}.last p{margin-top:4px}.was{color:light-dark(#7a5700,#ffd45e);font-weight:600}
 .two.three{align-items:end}
 @media(min-width:900px){.row.g{grid-template-columns:minmax(0,2.4fr) repeat(4,minmax(0,1fr)) 130px}.row.g .col{display:block;font-size:14px;line-height:1.3}.row.g .col i{font-style:normal;color:var(--dim);display:block;font-size:13px}.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr);gap:0 48px}.two.three{grid-template-columns:repeat(4,minmax(0,1fr))}main .form{max-width:760px}}
@@ -177,7 +177,9 @@ for(const t of Object.values(T))t.c=t.s.flatMap(([,L])=>L);
 const ORD=Object.keys(T);
 
 let db=null,gear=null,checks=null,note='',assets=null,ai=null,shot=null,inst=null;
-let cfg={me:'Já',people:['Já'],common:[],stations:['Stanice'],inspector:'',qual:'',cert:'',org:''};
+let cfg={me:'Já',people:['Já'],common:[],stations:['Stanice'],inspector:'',qual:'',cert:'',org:'',marks:''};
+const mrk=()=>String(cfg.marks||'').split('\n').map(l=>{const i=l.indexOf(':');return i>0?[l.slice(0,i).trim(),l.slice(i+1).trim()]:null}).filter(x=>x&&x[1]&&holders().includes(x[0]));
+const mrkP=()=>mrk().map(([a,b])=>`${a} = ${b}`).join('; ');
 let st={v:'soupis',id:null,q:'',by:'',f:null,s:null,fh:'',fs:'',fo:'',grp:'type',sel:null,hits:null,list:[],cmp:''};
 const hol=g=>g.holder||cfg.me,sta=g=>g.station||cfg.stations[0],ht=h=>h===cfg.me?'ja':cfg.common.includes(h)?'spol':'os';
 const who=g=>`<span class="who ${ht(hol(g))}">${e(hol(g))}</span>`;
@@ -278,7 +280,9 @@ ci(){
   ${F.length?'<div class="bar"><button data-a="selscan">Vybrat nalezené pro hromadnou úpravu nebo prohlídku</button></div>':''}
   ${U.length?`<h3 class="grp">Neznámé (${U.length})</h3>${U.map((t,i)=>{const P=petzl(t);return`<div class="note"><b>${e(t)}</b>${P?`<br>Podle čísla ${e(P.model)}, výroba ${cz(P.made)}`:''}<label class="f">Patří ke kusu v soupisu<select data-link="${e(t)}" id="l-${i}"><option value="">Vyber kus</option>${live().filter(g=>!g.code).map(g=>`<option value="${e(g.id)}">${e(nm(g)+' – '+hol(g))}</option>`).join('')}</select></label></div>`}).join('')}<div class="bar"><button class="p" data-a="addcodes">Přidat ${U.length===1?'jako nový kus':'všech '+U.length+' jako nové kusy'}</button></div>`:''}
   <div class="bar"><button class="d" data-a="clrscan">Vymazat načtený seznam</button></div></section>`:''}
-  ${shot?`<div class="shot"><img id="shot" src="${shot.url}" alt="Vyfocený kus, klepnutím na kód ho zkusím přečíst">${(h||[]).map((x,i)=>x.x!=null?`<b style="left:${x.x}%;top:${x.y}%">${i+1}</b>`:'').join('')}</div>`:''}
+  ${shot&&ai&&EXT&&!st.poz?(mrk().length?'<div class="bar"><button data-a="pozn">Poznat podle značení</button></div>':'<p class="dim">Kusy bez kódu poznám podle značení. Popiš ho ve Více, pole Poznávací značení.</p>'):''}
+  ${st.poz&&shot?`<section style="margin-top:18px"><h2>Podle značení</h2><p class="dim">Odhad z fotky, zkontroluj ho pohledem.</p>${st.poz.length?[...new Set(st.poz.map(z=>z.komu))].sort((a,b)=>!a-!b).map(o=>`<h3 class="grp">${e(o||'Nepoznáno')} (${st.poz.filter(z=>z.komu===o).length})</h3>`+st.poz.map((z,i)=>z.komu===o?`<p style="margin:8px 0"><b>${i+1}. ${e(z.co)}</b>${z.proc?' – '+e(z.proc):''}</p>`:'').join('')).join(''):'<p>Na fotce jsem nic nepoznal.</p>'}</section>`:''}
+  ${shot?`<div class="shot"><img id="shot" src="${shot.url}" alt="Vyfocený kus, klepnutím na kód ho zkusím přečíst">${(h||[]).map((x,i)=>x.x!=null?`<b style="left:${x.x}%;top:${x.y}%">${i+1}</b>`:'').join('')}${(st.poz||[]).map((x,i)=>`<b class="${x.komu?ht(x.komu):'no'}" style="left:${x.x}%;top:${x.y}%">${i+1}</b>`).join('')}</div>`:''}
   </div>`;
 },
 kus(){
@@ -336,11 +340,11 @@ edit(){
   <div class="foot"><span class="dim" id="left"></span><button class="p" data-a="saveedit">Uložit</button></div></div>`;
 },
 nastaveni(){
-  const c=st.f&&st.f.cfg?st.f:(st.f={cfg:1,me:cfg.me,people:cfg.people.join('\n'),common:cfg.common.join('\n'),stations:cfg.stations.join('\n'),inspector:cfg.inspector,qual:cfg.qual,cert:cfg.cert,org:cfg.org||''});
+  const c=st.f&&st.f.cfg?st.f:(st.f={cfg:1,me:cfg.me,people:cfg.people.join('\n'),common:cfg.common.join('\n'),stations:cfg.stations.join('\n'),inspector:cfg.inspector,qual:cfg.qual,cert:cfg.cert,org:cfg.org||'',marks:cfg.marks||''});
   const A=(k,t,h)=>`<label class="f">${t}<textarea id="e-${k}" placeholder="${h}">${e(c[k])}</textarea></label>`,I=(k,t)=>`<label class="f">${t}<input id="e-${k}" value="${e(c[k])}"></label>`;
-  return`<div class="form"><section><h2>Lidé, vaky a stanice</h2>${A('people','Lidé, každý na svůj řádek','Jméno')}${A('common','Společné vybavení, každé na svůj řádek','Vak č. 6')}${A('stations','Stanice, první je výchozí','Název stanice')}${I('me','Který z lidí jsi ty')}</section>
+  return`<div class="form"><section><h2>Lidé, vaky a stanice</h2>${A('people','Lidé, každý na svůj řádek','Jméno')}${A('common','Společné vybavení, každé na svůj řádek','Vak č. 6')}${A('marks','Poznávací značení, na řádek jméno: jak má kusy označené','Jan Novák: žlutá páska')}${A('stations','Stanice, první je výchozí','Název stanice')}${I('me','Který z lidí jsi ty')}</section>
   <section><h2>Kdo dělá prohlídky</h2>${I('inspector','Jméno do protokolu')}${I('qual','Oprávnění')}${I('cert','Číslo osvědčení')}${I('org','Organizace')}<div class="bar"><button class="p" data-a="savecfg">Uložit nastavení</button></div></section>
-  <section><h2>Záloha a export</h2><p>${EXT?'Data jsou v Tabulce na tvém Disku. Zálohu z verze v Claude nahraješ tady, stávající záznamy se stejným označením přepíše.':'Zálohu si občas ulož na Google Disk. Je v ní celý soupis i historie, fotky ne.'}</p><div class="bar"><button data-a="backup">Záloha dat</button><button data-a="csv">Tabulka pro Excel</button>${EXT?'<label class="btn"><input type="file" accept=".json,application/json" id="u-imp" data-imp="1">Nahrát zálohu</label>':''}${EXT?.pair?'<button data-a="pair">Připojit další zařízení</button>':''}${inst?'<button data-a="install">Nainstalovat do počítače</button>':''}</div><p class="dim">Verze aplikace 2026-12-30.5</p></section></div>
+  <section><h2>Záloha a export</h2><p>${EXT?'Data jsou v Tabulce na tvém Disku. Zálohu z verze v Claude nahraješ tady, stávající záznamy se stejným označením přepíše.':'Zálohu si občas ulož na Google Disk. Je v ní celý soupis i historie, fotky ne.'}</p><div class="bar"><button data-a="backup">Záloha dat</button><button data-a="csv">Tabulka pro Excel</button>${EXT?'<label class="btn"><input type="file" accept=".json,application/json" id="u-imp" data-imp="1">Nahrát zálohu</label>':''}${EXT?.pair?'<button data-a="pair">Připojit další zařízení</button>':''}${inst?'<button data-a="install">Nainstalovat do počítače</button>':''}</div><p class="dim">Verze aplikace 2026-12-30.6</p></section></div>
   <details><summary>Jak to počítá a co hlídá</summary><ul>
   <li>Termín posune jen pravidelná prohlídka, a to o 12 měsíců (Řád technické služby, ČSN EN 365). Kontrola před použitím a po něm ho nemění.</li>
   <li>Kus označený Nepoužívat, Opravit nebo Vyřadit vrátí do provozu jen jeho vlastní pravidelná prohlídka. Hromadný zápis ho neodblokuje.</li>
@@ -456,7 +460,7 @@ $('#camx').onclick=camOff;addEventListener('keydown',ev=>{if(ev.key==='Escape')c
 async function pickedMany(L){let n=0,m=0;for(const f of L){toast(`Čtu fotku ${++n} z ${L.length}…`);try{const bm=await createImageBitmap(f),h=await scan(bm);h.length?h.forEach(x=>note1(x.t)):m++;bm.close?.()}catch{m++}}st.hits=null;if(shot){URL.revokeObjectURL(shot.url);shot=null}st.scan=m?`Na ${m} z ${L.length} fotek jsem kód nenašel. Vyfoť je blíž a ostře.`:'';toast('Hotovo');st.v==='ci'?render():go('ci')}
 async function picked(k,file,wait){
   let bm;try{bm=await createImageBitmap(file)}catch{return toast('Tenhle soubor neumím otevřít jako fotku.')}
-  if(k==='scan'){if(shot)URL.revokeObjectURL(shot.url);shot={bm,url:URL.createObjectURL(file)};st.hits=null;st.scan='Hledám kód…';st.v==='ci'?render():go('ci');
+  if(k==='scan'){if(shot)URL.revokeObjectURL(shot.url);shot={bm,url:URL.createObjectURL(file)};st.hits=null;st.poz=null;st.scan='Hledám kód…';st.v==='ci'?render():go('ci');
     try{const h=await scan(bm);st.hits=h;h.forEach(x=>note1(x.t));st.scan=h.length?'':'Kód jsem nenašel. Klepni na něj přímo ve fotce, nebo vyfoť kus blíž, ostře a bez odlesku.'}catch{st.scan='Čtečka se tady nespustila. Napiš číslo ručně.'}
     if(st.v==='ci')render();return}
   const id=await(toast('Nahrávám fotku…'),upload(bm));if(!id)return;
@@ -468,13 +472,20 @@ async function picked(k,file,wait){
 function setCode(f,c){f.code=cb(c);const p=petzl(c);if(p&&!f.made)f.made=p.made;if(p&&!f.maker)f.maker=p.model}
 async function aiFill(btn){if(btn){btn.disabled=true;btn.textContent='Čtu fotku…'}else toast('Předvyplňuju údaje z fotky…');try{const F0=st.f,ids=st.f.photos.slice(-3),b=await Promise.all(ids.map(blobOf));
   const r=await ai.json(`Na fotkách (1 až 3) je jeden kus lezeckého nebo záchranného vybavení, třeba celek a detail štítku. Přečti jen to, co je opravdu vidět, a vrať pouze JSON:
-{"name":"krátký český název","type":"jedno z: ${ORD.map(t=>t+' = '+T[t].n).join(', ')}","maker":"výrobce a model","code":"výrobní číslo, jen když je celé čitelné","serial":"krátké evidenční číslo dodatečně vyryté nebo napsané uživatelem, jen když je jasně jiné než výrobní číslo","made":"RRRR-MM, jen když je datum výroby na kusu","norm":"čitelné normy EN","mark":"barva a nápadné značení, třeba barevná páska","note":"nosnost v kN a další čitelné údaje"}
+{"name":"krátký český název","type":"jedno z: ${ORD.map(t=>t+' = '+T[t].n).join(', ')}","maker":"výrobce a model","code":"výrobní číslo, jen když je celé čitelné","serial":"krátké evidenční číslo dodatečně vyryté nebo napsané uživatelem, jen když je jasně jiné než výrobní číslo","made":"RRRR-MM, jen když je datum výroby na kusu","norm":"čitelné normy EN","mark":"barva a nápadné značení, třeba barevná páska, bužírka nebo popis fixem"${mrk().length?`,"owner":"komu kus patří podle poznávacího značení, jen když je na kusu jasně vidět (${mrkP()}), jinak prázdné"`:''},"note":"nosnost v kN a další čitelné údaje"}
 Co není vidět, nech jako prázdný text. Číslo ani datum neodhaduj.`,{images:b,ids});if(st.f!==F0)return;const had=st.f.code;
   const f=st.f,set=[];for(const[k,l]of[['name','název'],['maker','výrobce'],['code','výrobní číslo'],['serial','evidenční číslo'],['made','výroba'],['norm','norma'],['mark','značení'],['note','poznámka']]){const v=String(r?.[k]??'').trim().slice(0,200);if(k==='maker'&&String(f.maker||'').trim()==='Petzl'&&/^petzl .+/i.test(v)){f.maker=v;set.push(l);continue}if(!v||String(f[k]||'').trim()||(k==='made'&&!/^20\d\d-(0[1-9]|1[0-2])$/.test(v)))continue;f[k]=v;set.push(l)}
   if(T[r?.type]&&!st.id){f.type=r.type;set.push('druh')}
+  if(!st.id&&!f.hset&&mrk().some(m=>m[0]===r?.owner)){f.holder=r.owner;set.push('komu patří')}
   if(!had&&f.code){const P=petzl(f.code);if(P){f.made=P.made;if(!set.includes('výroba'))set.push('výroba')}f.code=cb(f.code)}const du=f.code?find(f.code).filter(g=>g.id!==st.id):[];
   f.msg=set.length?'Z fotky doplněno: '+set.join(', ')+'. Je to odhad, porovnej ho s kusem, hlavně číslo, normu a nosnost.'+(du.length&&!had?` Pozor, tohle číslo už v soupisu má ${nm(du[0])}.`:''):'Z fotky jsem nic nového nevyčetl. Zkus ostřejší záběr na štítek nebo ražbu.';if(st.v==='edit')render()}
   catch(x){if(btn){btn.disabled=false;btn.textContent='Vyplnit údaje z fotky'}toast(x&&(x.code==='rate_limited'||/LIMIT/.test(x.message))?'Limit je teď vyčerpaný. Zkus to později.':['not_granted','sampling_disabled'].includes(x?.code)?'Bez povolení Clauda to nejde, vyplň údaje ručně.':'Fotku se nepodařilo přečíst.')}}
+async function pozn(b){b.disabled=true;b.textContent='Prohlížím fotku…';const S0=shot;try{const m=await b64b(await shrink(S0.bm,1600)),r=await ai.json(`Na fotce je jeden nebo víc kusů lezeckého vybavení. Urči u každého kusu, komu patří, podle poznávacího značení: ${mrkP()}. Vrať pouze JSON:
+{"kusy":[{"co":"krátký český název a barva","komu":"přesné jméno ze seznamu, nebo prázdné, když značení není jasně vidět","proc":"co je na kusu vidět, nejvýš 8 slov","x":0-100,"y":0-100}]}
+x a y je střed kusu v procentech šířky a výšky fotky. Nehádej: nejasný kus nech bez jména. Nejvýš 25 kusů.`,{ids:[m]});if(shot!==S0)return;
+    st.poz=(Array.isArray(r?.kusy)?r.kusy:[]).slice(0,25).map(z=>({co:String(z.co||'kus').slice(0,80),komu:mrk().some(q=>q[0]===z.komu)?z.komu:'',proc:String(z.proc||'').slice(0,80),x:Math.max(2,Math.min(98,+z.x||50)),y:Math.max(2,Math.min(98,+z.y||50))}));st.scan='';if(st.v==='ci')render()}
+  catch(x){b.disabled=false;b.textContent='Poznat podle značení';toast(/LIMIT/.test(x?.message)?'Limit je teď vyčerpaný. Zkus to později.':'Nepodařilo se to. Zkus to znovu.')}}
+const b64b=b=>new Promise((ok,no)=>{const f=new FileReader;f.onload=()=>ok(f.result.split(',')[1]);f.onerror=no;f.readAsDataURL(b)});
 function left(){const el=$('#left');if(!el)return;let t='';
   if(st.v==='form'){const f=st.f,k=f.k,n=k==='detail'||k==='rocni'?T[G(f.ids?f.ids[0]:st.id).type].c.filter(p=>!f.r[p[0]]).length:k==='udalost'?0:f.r.v?0:1;t=k==='detail'||k==='rocni'?(n?'Zbývá '+pl(n,'bod','body','bodů'):'Výsledek: '+VER[verd(f.r)]):n?'Vyber stav':''}
   if(st.v==='sada'){const n=vis().filter(g=>st.s.r[g.id]).length;t=`${n} z ${vis().length} označeno`}
@@ -524,14 +535,14 @@ const A={
   cam:()=>camOn(),clrscan:()=>{const o=st.list;st.list=[];st.hits=null;st.scan='';if(shot){URL.revokeObjectURL(shot.url);shot=null}render();toast('Seznam vymazán',async()=>{st.list=o;render()})},
   selscan:()=>{st.sel={};for(const t of st.list)for(const g of find(t))st.sel[g.id]=true;st.q='';st.fh=st.fs=st.fo='';go('soupis');toast(pl(Object.keys(st.sel).length,'kus vybrán','kusy vybrány','kusů vybráno'))},
   addcodes:()=>{const U=st.list.filter(t=>!find(t).length);A.add();if(U.length===1){setCode(st.f,U[0]);st.f.holder=st.cmp||st.f.holder}else{st.f.codes=U;if(U.every(petzl))st.f.maker='Petzl';if(st.cmp)st.f.holder=st.cmp}render()},
-  aifill:b=>aiFill(b),
+  aifill:b=>aiFill(b),pozn:b=>pozn(b),
   pdf:b=>{const c=checks.find(x=>x.id===b.dataset.id);if(c)give(()=>pdfCheck(c,b.dataset.g||null),b)},pdfcard:b=>{const g=G(st.id);give(()=>pdfCard(g),b)},pdfblank:b=>{const g=G(st.id);give(()=>pdfRecord([g],null),b)},pdfeach:b=>{const c=checks.find(x=>x.id===b.dataset.id);if(c)give(()=>pdfRecord(Object.keys(c.items).filter(i=>G(i)&&c.items[i].r).map(G),c),b)},pdflist:b=>{const L=flt();give(()=>pdfList(L),b)},
   backup:b=>give(async()=>[`Zaloha vybaveni ${today()}.json`,JSON.stringify({kdy:new Date().toISOString(),nastaveni:cfg,kusy:gear,kontroly:checks},null,1)],b),
   csv:b=>give(async()=>{const q=x=>{let v=String(x??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};return[`Vybaveni ${today()}.csv`,'\ufeff'+[['Název','Druh','Výrobce, typ','Evidenční č.','Výrobní č.','Značení','Stanice','Komu patří','Vlastnictví','Výroba','Konec životnosti','Stav','Poslední prohlídka','Další prohlídka','Poznámka'],...live().map(g=>{const x=info(g);return[g.name,T[g.type]?.n,g.maker,g.serial,g.code,g.mark,sta(g),hol(g),own(g),g.made,x.end,VER[x.s],x.yr,x.due,g.note]})].map(r=>r.map(q).join(';')).join('\r\n')]},b),
   pair:()=>EXT.pair(),
   install:()=>inst?.request?.(),
   savecfg:async b=>{const f=st.f,L=t=>[...new Set(String(t).split('\n').map(x=>x.trim()).filter(Boolean))],p=L(f.people),me=f.me.trim();if(!me||!L(f.stations).length)return toast('Vyplň svoje jméno a aspoň jednu stanici.');if(!p.includes(me))p.unshift(me);
-    const o={me,people:p,common:L(f.common),stations:L(f.stations),inspector:f.inspector.trim(),qual:f.qual.trim(),cert:f.cert.trim(),org:f.org.trim()},oh=cfg.me,os=cfg.stations[0];b.disabled=true;
+    const o={me,people:p,common:L(f.common),stations:L(f.stations),inspector:f.inspector.trim(),qual:f.qual.trim(),cert:f.cert.trim(),org:f.org.trim(),marks:String(f.marks||'').trim()},oh=cfg.me,os=cfg.stations[0];b.disabled=true;
     const ok=await w(async()=>{for(const g of gear){const u={};if(!g.holder&&me!==oh&&p.includes(oh)&&oh!=='Já')u.holder=oh;if(!g.station&&o.stations[0]!==os&&o.stations.includes(os))u.station=os;if(Object.keys(u).length)await db.doc('gear/'+g.id).update(u)}await db.doc('settings/app').set(o)});b.disabled=false;if(ok){cfg=o;st.f=null;render();toast('Nastavení uloženo')}},
   delph:async b=>{const g=G(st.id),o=g.photos,L=o.filter(i=>i!==b.dataset.id);if(await w(()=>db.doc('gear/'+g.id).update({photos:L})))toast('Fotka odebrána',()=>db.doc('gear/'+g.id).update({photos:o}))},
   rmph:b=>{st.f.ph=st.f.ph.filter(i=>i!==b.dataset.id);render()},rmphe:b=>{st.f.photos=st.f.photos.filter(i=>i!==b.dataset.id);render()},
@@ -580,7 +591,7 @@ app.addEventListener('input',ev=>{const t=ev.target,i=t.id;
   if(i==='f-n')st.f.n=t.value;if(i==='f-date')st.f.date=t.value;if(i==='f-by')st.f.by=t.value;
   if(i==='s-date')st.s.date=t.value;if(i==='s-by')st.s.by=t.value;
   if(i.startsWith('n-'))st.s.n[i.slice(2)]=t.value;
-  if(i.startsWith('e-')){const k=i.slice(2);st.f[k]=k==='onCard'&&st.v==='edit'?t.value==='1':t.value}
+  if(i.startsWith('e-')){const k=i.slice(2);if(k==='holder')st.f.hset=1;st.f[k]=k==='onCard'&&st.v==='edit'?t.value==='1':t.value}
 });
 
 app.addEventListener('change',async ev=>{const t=ev.target;
